@@ -34,12 +34,17 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          cmdline-tools-version: '12266719'
+          log-accepted-android-sdk-licenses: 'false'
 
-      - name: Install Android SDK packages
+      - name: Verify Android SDK
         run: |
           sdkmanager --version
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "$ANDROID_HOME"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -48,7 +53,7 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle -p "$PROJECT" assembleDebug --stacktrace
+          gradle -p "$PROJECT" assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
