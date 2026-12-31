@@ -1,0 +1,49 @@
+
+name: Build BlueBridge Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate source
+        run: |
+          if [ -d server-android ]; then
+            echo "PROJECT=server-android" >> "$GITHUB_ENV"
+          else
+            mkdir -p source
+            unzip -q BlueBridge-v0.4.zip -d source
+            test -f source/server-android/settings.gradle
+            echo "PROJECT=source/server-android" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build APK
+        run: |
+          gradle -p "$PROJECT" assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlueBridge-Android
+          path: '**/app/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
