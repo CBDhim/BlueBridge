@@ -1,0 +1,32 @@
+name: Build BlueBridge Symbian
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: [self-hosted, windows, s60fp1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source if necessary
+        shell: powershell
+        run: |
+          if (!(Test-Path client-symbian)) {
+            Expand-Archive BlueBridge-v0.5.zip -DestinationPath source -Force
+            Move-Item source/client-symbian client-symbian
+          }
+      - name: Compile and package
+        shell: cmd
+        working-directory: client-symbian/group
+        run: |
+          call bldmake bldfiles
+          if errorlevel 1 exit /b 1
+          call abld build gcce urel
+          if errorlevel 1 exit /b 1
+          makesis ..\bluebridge.pkg BlueBridge.sis
+          if errorlevel 1 exit /b 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlueBridge-Symbian-unsigned
+          path: client-symbian/group/BlueBridge.sis
+          if-no-files-found: error
